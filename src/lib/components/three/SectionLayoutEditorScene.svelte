@@ -313,7 +313,7 @@
       <!-- Reserved space: cross-hatched, not printed -->
       <T.Mesh
         geometry={looseTrayGeom.geometry}
-        material={getHatchMaterial(trayPlacement.color, isSelected ? 'selected' : isHovered ? 'hover' : 'none')}
+        material={getHatchMaterial(isSelected ? 'selected' : isHovered ? 'hover' : 'none')}
         rotation.x={-Math.PI / 2}
       />
     {:else if looseTrayGeom}

@@ -140,7 +140,7 @@
 {#if hatched}
   <T.Mesh
     {geometry}
-    material={getHatchMaterial(color)}
+    material={getHatchMaterial()}
     rotation.x={-Math.PI / 2}
     onclick={handleClick}
     ondblclick={handleDoubleClick}

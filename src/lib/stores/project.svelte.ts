@@ -1312,9 +1312,17 @@ export function updateStandeeTrayParams(trayId: string, params: StandeeTrayParam
   }
 }
 
-// Reset project
+// Clear the project down to a single empty section. Shape, card size and standee libraries and
+// the global settings go back to their defaults.
 export function resetProject(): void {
-  project = createDefaultProject();
+  const section = createDefaultSection('Section one');
+  project = {
+    ...createDefaultProject(),
+    sections: [section],
+    selectedSectionId: section.id,
+    selectedBoxId: null,
+    selectedTrayId: null
+  };
   autosave();
 }
 
@@ -1756,7 +1764,8 @@ export function duplicateTray(trayId: string): Tray | null {
       const newTray: Tray = deepClone(originalTray);
       newTray.id = generateId();
       newTray.name = `${originalTray.name} copy`;
-      newTray.color = getNextTrayColor(project.sections);
+      // Reserved spaces keep their gray; they sit outside the tray palette
+      if (newTray.type !== 'reserved') newTray.color = getNextTrayColor(project.sections);
 
       // Insert after the original tray
       section.looseTrays.splice(looseTrayIndex + 1, 0, newTray);
@@ -1851,7 +1860,8 @@ export function duplicateSection(sectionId: string): Section | null {
   // Generate new IDs for all loose trays
   for (const tray of newSection.looseTrays) {
     tray.id = generateId();
-    tray.color = getNextTrayColor(project.sections);
+    // Reserved spaces keep their gray; they sit outside the tray palette
+    if (tray.type !== 'reserved') tray.color = getNextTrayColor(project.sections);
   }
 
   // Insert after the original section

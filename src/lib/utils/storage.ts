@@ -14,6 +14,7 @@ import {
   DEFAULT_COUNTER_SHAPES,
   DEFAULT_COUNTER_THICKNESS,
   DEFAULT_STANDEES,
+  RESERVED_SPACE_COLOR,
   TRAY_COLORS
 } from '#lib/stores/project.svelte.js';
 import type { CupLayout } from '#lib/types/cupLayout.js';
@@ -459,7 +460,8 @@ function migrateTray(
     return {
       ...tray,
       type: 'reserved',
-      color,
+      // Always gray: copies made before this was enforced were saved with a palette colour
+      color: RESERVED_SPACE_COLOR,
       params: { ...defaultReservedSpaceParams, ...params }
     } as Tray;
   }

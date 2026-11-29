@@ -1512,7 +1512,7 @@
   });
 
   function handleReset() {
-    if (confirm('Reset project to defaults? This will delete all boxes and trays.')) {
+    if (confirm('Clear the current project? This will delete all sections, boxes and trays.')) {
       resetProject();
     }
   }

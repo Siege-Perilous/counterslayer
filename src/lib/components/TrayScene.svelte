@@ -1636,7 +1636,7 @@
       <!-- Reserved space: cross-hatched, not printed -->
       <T.Mesh
         {geometry}
-        material={getHatchMaterial(getTrayColor(selectedTrayId, 0))}
+        material={getHatchMaterial()}
         rotation.x={-Math.PI / 2}
         position.x={meshOffset.x}
         position.y={0}
