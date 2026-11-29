@@ -32,9 +32,9 @@
             "trayWidthOverride": null,
             "trayDepthOverride": 139,
             "wallThickness": 2,
-            "floorThickness": 1,
+            "floorThickness": 2,
             "clearance": 1,
-            "rimHeight": 1
+            "rimHeight": 0
           },
           "showEmboss": false
         },
