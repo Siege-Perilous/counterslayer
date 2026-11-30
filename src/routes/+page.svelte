@@ -62,6 +62,7 @@
   import type { Project } from '#lib/types/project.js';
   import type { BufferGeometry } from 'three';
   import { onDestroy, untrack } from 'svelte';
+  import { getShownCupFillTarget } from '#lib/stores/cupFillPreview.svelte.js';
   import LayoutEditorOverlay from '#lib/components/LayoutEditorOverlay.svelte';
   import SectionLayoutEditorOverlay from '#lib/components/SectionLayoutEditorOverlay.svelte';
   import ProjectLayoutEditorOverlay from '#lib/components/ProjectLayoutEditorOverlay.svelte';
@@ -1430,6 +1431,15 @@
     if (currentStateHash && lastGeneratedHash && currentStateHash !== lastGeneratedHash) {
       isDirty = true;
     }
+  });
+
+  // A cup fill preview is positioned from the current params, so the tray under it has to be
+  // current too: regenerate when one is shown over geometry that is out of date
+  $effect(() => {
+    if (!getShownCupFillTarget()) return;
+    untrack(() => {
+      if (currentStateHash && lastGeneratedHash && currentStateHash !== lastGeneratedHash) regenerate(false);
+    });
   });
 
   // Track selection changes (which box/tray is selected)

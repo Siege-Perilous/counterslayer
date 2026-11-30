@@ -210,6 +210,11 @@ export function clearCupFillPreview(): void {
   shown = null;
 }
 
+/** What was last asked to be shown; a new object on every showCupFillPreview call. */
+export function getShownCupFillTarget(): CupFillTarget | null {
+  return shown;
+}
+
 // Stacked arrangement for the shown target, kept so repeated reads hand back the same array
 let stackedMemo: { key: string; transforms: Float32Array } | null = null;
 
