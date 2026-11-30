@@ -146,6 +146,8 @@
       trayWidth={tray.params.trayWidth}
       trayDepth={tray.params.trayDepth}
       onUpdateLayout={handleLayoutUpdate}
+      params={tray.params}
+      cavityHeight={effectiveCupCavityHeight}
       bind:selectedCupId
     />
     {#if warnings.length > 0}
