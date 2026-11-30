@@ -1,9 +1,21 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { IconButton, Icon, RadioButton, Spacer } from '@tableslayer/ui';
   import { IconLayoutAlignCenter, IconLayoutAlignMiddle, IconX } from '@tabler/icons-svelte';
   import type { CupLayout, CupId } from '#lib/types/cupLayout.js';
   import { splitCup, deleteCup, updateSplitRatioByPath, countCups, getAllCupIds } from '#lib/types/cupLayout.js';
-  import { type CupTrayParams, computeCupTrayCups, cupTrayHasScoops } from '#lib/models/cupTray.js';
+  import { type CupTrayParams, computeCupTrayCups, cupTrayHasScoops, getCupPositions } from '#lib/models/cupTray.js';
+  import {
+    CUP_FILL_RUNS,
+    clearCupFillPreview,
+    cupFillPreviewMatches,
+    getCupFillPreview,
+    cancelQueuedCupFills,
+    getCupFillEntry,
+    requestCupFill,
+    showCupFillPreview
+  } from '#lib/stores/cupFillPreview.svelte.js';
+  import type { CounterShape } from '#lib/types/project.js';
   import { estimateCupCapacity, getCupCavityVolume } from '#lib/models/cupCapacity.js';
   import { getCounterShapes } from '#lib/stores/project.svelte.js';
   import CupLayoutPreview from './CupLayoutPreview.svelte';
@@ -16,6 +28,8 @@
     selectedCupId?: CupId | null;
     params?: CupTrayParams; // With cavityHeight, enables the right-click capacity popup
     cavityHeight?: number;
+    trayId?: string; // With targetHeight, enables the physics fill preview from the popup
+    targetHeight?: number;
   }
 
   let {
@@ -25,7 +39,9 @@
     onUpdateLayout,
     selectedCupId = $bindable(null),
     params,
-    cavityHeight
+    cavityHeight,
+    trayId,
+    targetHeight
   }: Props = $props();
 
   // Capacity popup: opened by right-clicking a cup, shows how many of each counter fit loose
@@ -49,12 +65,57 @@
       scoops: cupTrayHasScoops(params)
     };
     return {
+      cavity,
       width: cup.width,
       depth: cup.depth,
       height: cavityHeight,
       volumeCm3: getCupCavityVolume(cavity) / 1000,
       rows: getCounterShapes().map((shape) => ({ shape, ...estimateCupCapacity(cavity, shape) }))
     };
+  });
+
+  // Physics fill preview: clicking a counter row drops that counter into the cup in the 3D view
+  let fillPreview = $derived(getCupFillPreview());
+
+  // Where a cup's simulated pile belongs in the tray, and the cavity it was simulated for
+  function getCupFillTarget(cupId: CupId) {
+    if (!params || !cavityHeight) return null;
+    const cup = getCupPositions({ ...params, cupCavityHeight: cavityHeight }, targetHeight).find((c) => c.id === cupId);
+    if (!cup) return null;
+    return {
+      cavity: {
+        width: cup.width,
+        depth: cup.depth,
+        height: cup.height,
+        cornerRadius: params.cornerRadius,
+        scoops: cupTrayHasScoops(params)
+      },
+      placement: { x: cup.x, y: cup.y, z: cup.z }
+    };
+  }
+
+  function handlePreviewFill(shape: CounterShape) {
+    if (!capacityPopup || !trayId) return;
+    const target = getCupFillTarget(capacityPopup.cupId);
+    if (!target) return;
+    showCupFillPreview({ trayId, cupId: capacityPopup.cupId, shape, mode: capacityMode, ...target });
+  }
+
+  // Loose counts come from the physics simulation: run it for every counter that fits as soon
+  // as the popup shows them (results are cached, so this is instant the second time)
+  $effect(() => {
+    if (!capacityInfo || capacityMode !== 'loose') return;
+    const { cavity, rows } = capacityInfo;
+    untrack(() => {
+      for (const row of rows) if (row.fits) requestCupFill(cavity, row.shape);
+    });
+  });
+
+  // Drop the preview as soon as the cup it was simulated for changes shape or moves
+  $effect(() => {
+    if (!fillPreview || fillPreview.trayId !== trayId) return;
+    const target = getCupFillTarget(fillPreview.cupId);
+    if (!target || !cupFillPreviewMatches(fillPreview, target.cavity, target.placement)) clearCupFillPreview();
   });
 
   function handleCupContextMenu(id: CupId, e: MouseEvent) {
@@ -64,6 +125,7 @@
 
   function closeCapacityPopup() {
     capacityPopup = null;
+    cancelQueuedCupFills();
   }
 
   function handleWindowPointerDown(e: PointerEvent) {
@@ -204,7 +266,14 @@
     {:else}
       <ul class="cupCapacityPopup__list">
         {#each capacityInfo.rows as row (row.shape.id)}
-          <li class="cupCapacityPopup__row">
+          {@const sim = row.fits ? getCupFillEntry(capacityInfo.cavity, row.shape) : undefined}
+          {@const shownHere =
+            !!fillPreview &&
+            fillPreview.trayId === trayId &&
+            fillPreview.cupId === capacityPopup.cupId &&
+            fillPreview.mode === capacityMode &&
+            fillPreview.shape.id === row.shape.id}
+          <li class="cupCapacityPopup__row" class:cupCapacityPopup__row--active={shownHere}>
             <span class="cupCapacityPopup__shape">
               {row.shape.name}
               <span class="cupCapacityPopup__size">
@@ -217,10 +286,28 @@
                 <span class="cupCapacityPopup__size">too big</span>
               {:else if capacityMode === 'stacked'}
                 {row.stacked}
+              {:else if sim?.status === 'done'}
+                {sim.countMin === sim.countMax ? sim.count : `${sim.countMin}–${sim.countMax}`}{sim.capped ? '+' : ''}
+              {:else if sim?.status === 'error'}
+                <span class="cupCapacityPopup__size" title={sim.error}>failed</span>
+              {:else if sim?.status === 'running'}
+                <span class="cupCapacityPopup__size">simulating {sim.runsDone}/{CUP_FILL_RUNS}…</span>
               {:else}
-                ≈ {row.loose}
+                <span class="cupCapacityPopup__size">waiting…</span>
               {/if}
             </span>
+            {#if trayId && row.fits}
+              <button
+                class="cupCapacityPopup__preview"
+                onclick={() => handlePreviewFill(row.shape)}
+                disabled={shownHere}
+                title={capacityMode === 'stacked'
+                  ? 'Show these stacks in the cup in the 3D view'
+                  : 'Show this pile in the cup in the 3D view'}
+              >
+                {shownHere ? 'Shown' : 'Show'}
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -229,9 +316,12 @@
       {#if capacityMode === 'stacked'}
         Stacked flat in neat columns, filled to the top.
       {:else}
-        Estimate for counters dropped in loose, filled to the top.
+        Dropped in loose with physics, {CUP_FILL_RUNS} times each. The range is what settled below the rim.
       {/if}
     </div>
+    {#if fillPreview && fillPreview.trayId === trayId}
+      <button class="cupCapacityPopup__clear" onclick={clearCupFillPreview}>Clear preview</button>
+    {/if}
   </div>
 {/if}
 
@@ -264,7 +354,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    width: 16rem;
+    width: 18rem;
     padding: 1rem;
     background: var(--contrastLowest);
     border: var(--borderThin);
@@ -311,9 +401,39 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
+    gap: 0.75rem;
     padding: 0.5rem 0;
     border-top: var(--borderThin);
+  }
+
+  .cupCapacityPopup__row--active .cupCapacityPopup__shape {
+    color: var(--fgPrimary);
+  }
+
+  .cupCapacityPopup__preview,
+  .cupCapacityPopup__clear {
+    padding: 0.2rem 0.5rem;
+    background: none;
+    border: var(--borderThin);
+    border-radius: var(--radius-2);
+    color: inherit;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  .cupCapacityPopup__preview:hover:not(:disabled),
+  .cupCapacityPopup__clear:hover {
+    border-color: var(--fgPrimary);
+  }
+
+  .cupCapacityPopup__preview:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .cupCapacityPopup__clear {
+    align-self: flex-start;
   }
 
   .cupCapacityPopup__row:last-child {
@@ -324,9 +444,13 @@
     display: flex;
     flex-direction: column;
     gap: 0.1rem;
+    flex: 1;
   }
 
   .cupCapacityPopup__count {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;

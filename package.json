@@ -17,6 +17,7 @@
     "test": "npm run test:e2e"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@floating-ui/dom": "^1.8.0",
     "@jscad/3mf-serializer": "^2.1.17",
     "@jscad/modeling": "^2.13.0",

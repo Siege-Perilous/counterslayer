@@ -148,6 +148,8 @@
       onUpdateLayout={handleLayoutUpdate}
       params={tray.params}
       cavityHeight={effectiveCupCavityHeight}
+      trayId={tray.id}
+      targetHeight={actualHeight}
       bind:selectedCupId
     />
     {#if warnings.length > 0}

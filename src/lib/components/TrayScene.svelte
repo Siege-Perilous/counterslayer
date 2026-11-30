@@ -5,6 +5,8 @@
   import PrintBed from './PrintBed.svelte';
   import CounterMesh from './three/CounterMesh.svelte';
   import StandeeMesh from './three/StandeeMesh.svelte';
+  import CupFillPreview from './three/CupFillPreview.svelte';
+  import { getCupFillPreview } from '#lib/stores/cupFillPreview.svelte.js';
   import SceneLighting from './three/SceneLighting.svelte';
   import BoxAssembly from './three/BoxAssembly.svelte';
   import SectionContent from './three/SectionContent.svelte';
@@ -1714,6 +1716,14 @@
   >
     <T.MeshStandardMaterial color="#444444" roughness={0.6} metalness={0.1} side={THREE.DoubleSide} />
   </T.Mesh>
+{/if}
+
+<!-- Cup fill preview (started from the cup capacity popup), single tray view only -->
+{#if !generating && !isLayoutEditMode && !showAllTrays && !showAllBoxes && !showSectionView && geometry}
+  {@const cupFill = getCupFillPreview()}
+  {#if cupFill && cupFill.status === 'done' && cupFill.trayId === selectedTrayId}
+    <CupFillPreview preview={cupFill} offsetX={meshOffset.x} offsetZ={meshOffset.z} />
+  {/if}
 {/if}
 
 <!-- Counter preview for single tray view (only when tray geometry is visible, hidden in edit mode) -->
