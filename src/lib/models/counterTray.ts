@@ -3,7 +3,7 @@ import jscad from '@jscad/modeling';
 import { createStrokedText } from './strokedText';
 
 const { cuboid, cylinder, sphere, circle, rectangle } = jscad.primitives;
-const { subtract, union } = jscad.booleans;
+const { subtract, union, intersect } = jscad.booleans;
 const { translate, rotateX, rotateY, rotateZ, scale, mirrorY } = jscad.transforms;
 const { hull } = jscad.hulls;
 const { vectorText } = jscad.text;
@@ -135,6 +135,37 @@ function generateStackColor(index: number): string {
 }
 
 // Calculate counter positions for preview rendering
+/**
+ * How far to shift the whole layout right when the tray is wider than its counters need.
+ *
+ * Lengthwise rows normally start against the left wall and use a notch through that wall for
+ * finger access. With enough spare width for a scoop on the left as well, the layout is centred
+ * instead (scoop to scoop) and the wall notch is replaced by a scoop like the one on the right end.
+ * Returns 0 when there are no lengthwise slots or not enough room, which keeps the wall notch.
+ */
+function getCenteringOffset(
+  lengthwiseSlots: { xPosition?: number; rowAssignment?: string; slotDepth: number }[],
+  trayWidthOverride: number,
+  trayWidthAuto: number,
+  cutoutRatio: number,
+  cutoutMax: number
+): number {
+  if (lengthwiseSlots.length === 0 || !(trayWidthOverride > 0)) return 0;
+
+  // Radius of the left scoop each row needs (taken from the first slot in that row)
+  let leftScoop = 0;
+  for (const row of ['front', 'back']) {
+    const rowSlots = lengthwiseSlots.filter((s) => s.rowAssignment === row);
+    if (rowSlots.length === 0) continue;
+    const first = rowSlots.reduce((a, b) => ((b.xPosition ?? 0) < (a.xPosition ?? 0) ? b : a));
+    leftScoop = Math.max(leftScoop, Math.min(cutoutMax, first.slotDepth * cutoutRatio));
+  }
+
+  const slack = trayWidthOverride - trayWidthAuto;
+  if (slack < leftScoop) return 0;
+  return leftScoop + (slack - leftScoop) / 2;
+}
+
 export function getCounterPositions(
   params: CounterTrayParams,
   counterShapes: CounterShape[],
@@ -539,6 +570,23 @@ export function getCounterPositions(
         label
       });
       topLoadedBackX += pw + wallThickness;
+    }
+  }
+
+  // Centre the layout when the tray is wider than needed and there is room for a left scoop
+  const centeringOffset = getCenteringOffset(
+    lengthwiseSlots as (EdgeLoadedSlot & { xPosition?: number; rowAssignment?: string })[],
+    params.trayWidthOverride,
+    topLoadedPlacements.length > 0 ? Math.max(topLoadedFrontX, topLoadedBackX) : edgeLoadedEndX,
+    cutoutRatio,
+    cutoutMax
+  );
+  if (centeringOffset > 0) {
+    for (const slot of edgeLoadedSlots) {
+      (slot as EdgeLoadedSlot & { xPosition: number }).xPosition += centeringOffset;
+    }
+    for (const placement of topLoadedPlacements) {
+      placement.xPosition += centeringOffset;
     }
   }
 
@@ -1146,6 +1194,23 @@ export function createCounterTray(
   const trayWidthAuto = topLoadedPlacements.length > 0 ? topLoadedEndX : edgeLoadedEndX;
   const trayWidth = trayWidthOverride > 0 ? trayWidthOverride : trayWidthAuto;
 
+  // Centre the layout when the tray is wider than needed and there is room for a left scoop
+  const centeringOffset = getCenteringOffset(
+    lengthwiseSlots as (EdgeLoadedSlot & { xPosition?: number; rowAssignment?: string })[],
+    trayWidthOverride,
+    trayWidthAuto,
+    cutoutRatio,
+    cutoutMax
+  );
+  if (centeringOffset > 0) {
+    for (const slot of edgeLoadedSlots) {
+      (slot as EdgeLoadedSlot & { xPosition: number }).xPosition += centeringOffset;
+    }
+    for (const placement of topLoadedPlacements) {
+      placement.xPosition += centeringOffset;
+    }
+  }
+
   // Y positions for front and back rows
   const frontRowYStart = wallThickness;
   const topLoadedYStart = wallThickness;
@@ -1466,8 +1531,8 @@ export function createCounterTray(
 
       // Left cutout: if first slot against wall, use vertical wall cutout; otherwise quarter-sphere
       if (i === 0) {
-        // Check if slot is against the left wall (starts at wallThickness or very close)
-        const isAgainstLeftWall = slotXStart <= wallThickness + cutoutRadius + 0.1;
+        // A centred layout has room for a scoop on the left; otherwise the slot sits against the wall
+        const isAgainstLeftWall = centeringOffset === 0 && slotXStart <= wallThickness + cutoutRadius + 0.1;
         if (isAgainstLeftWall) {
           // Vertical half-cylinder at left tray edge (like top-loaded stacks)
           fingerCuts.push(translate([0, yStart + rowDepth / 2, 0], createFingerCutout(cutoutRadius)));
@@ -1483,7 +1548,25 @@ export function createCounterTray(
       if (i < slots.length - 1) {
         // Horizontal half-cylinder between this slot and next (spans full row depth)
         const betweenX = slotXStart + slot.slotWidth + cutoutRadius;
-        fingerCuts.push(translate([betweenX, yStart, 0], createHorizontalFingerCutout(cutoutRadius, rowDepth)));
+        let sharedCut = translate([betweenX, yStart, 0], createHorizontalFingerCutout(cutoutRadius, rowDepth));
+
+        // The scoop reaches past the dividing wall into the next slot. If that slot is narrower than
+        // the reach, stop the scoop at the slot's far end so it doesn't carve a ledge into the wall
+        // beyond it (which would collide with the next cutout, e.g. the end-of-row sphere).
+        const nextSlot = slots[i + 1];
+        const nextSlotEnd = (nextSlot as EdgeLoadedSlot & { xPosition: number }).xPosition + nextSlot.slotWidth;
+        const scoopEnd = betweenX + cutoutRadius;
+        if (scoopEnd > nextSlotEnd + 0.01) {
+          const clipWidth = nextSlotEnd - slotXStart;
+          sharedCut = intersect(
+            sharedCut,
+            cuboid({
+              size: [clipWidth, rowDepth + 4, cutoutRadius * 2 + 2],
+              center: [slotXStart + clipWidth / 2, yStart + rowDepth / 2, trayHeight]
+            })
+          );
+        }
+        fingerCuts.push(sharedCut);
       } else {
         // Quarter-sphere at right edge of last slot (centered with slot)
         fingerCuts.push(
