@@ -114,7 +114,7 @@ function getFloorHeight(cavity: CupCavity, fromWallX: number, fromWallY: number)
 }
 
 /** Outline of a counter's face as [x, z] points, in the same local frame as its preview mesh. */
-function getCounterOutline(shape: CounterShape): [number, number][] {
+export function getCounterOutline(shape: CounterShape): [number, number][] {
   const sides = getCounterPrismSides(shape);
   if (shape.baseShape === 'circle' || sides > 0) {
     const radius = getCounterBoundingRadius(shape);

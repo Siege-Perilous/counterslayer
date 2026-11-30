@@ -1,4 +1,9 @@
-import { type CupCavity, getCounterBoundingRadius, getCounterPrismSides } from '#lib/models/cupCapacity.js';
+import {
+  type CupCavity,
+  getCounterBoundingRadius,
+  getCounterOutline,
+  getCounterPrismSides
+} from '#lib/models/cupCapacity.js';
 import type { CounterShape } from '#lib/types/project.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -150,8 +155,38 @@ export async function simulateCupFill(cavity: CupCavity, shape: CounterShape, se
     const wallHeight = spawnBase + layerSpacing * (layersPerWave + 2);
     addCupColliders(world, cavity, wallHeight);
 
-    const freeX = Math.max(0, halfW - boundingRadius);
-    const freeZ = Math.max(0, halfD - boundingRadius);
+    // Half extents of the counter's footprint once turned by `yaw`, in sim units. The thickness
+    // is folded in so a tilted counter still clears the walls.
+    const outline = getCounterOutline(shape);
+    const halfThickness = thickness / 2;
+    const footprint = (yaw: number): { x: number; z: number } => {
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      let x = 0;
+      let z = 0;
+      for (const [px, pz] of outline) {
+        x = Math.max(x, Math.abs(px * cos + pz * sin));
+        z = Math.max(z, Math.abs(-px * sin + pz * cos));
+      }
+      return { x: Math.hypot(x * MM_TO_SIM, halfThickness), z: Math.hypot(z * MM_TO_SIM, halfThickness) };
+    };
+    const fitsAt = (yaw: number): boolean => {
+      const extent = footprint(yaw);
+      return extent.x <= halfW && extent.z <= halfD;
+    };
+    // Headings to fall back on when the cup is too tight for a random one to fit
+    const snugYaws = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6).filter(fitsAt);
+    // A counter spawned overlapping the walls wedges between them above the rim and ends the fill
+    // early, so in a cup narrower than the counter's diagonal only headings that clear the walls
+    // are used
+    const pickYaw = (): number => {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const yaw = random() * Math.PI * 2;
+        if (fitsAt(yaw)) return yaw;
+      }
+      if (snugYaws.length === 0) return random() * Math.PI * 2;
+      return snugYaws[Math.floor(random() * snugYaws.length)];
+    };
     // Counters per layer: scattered at random, so well short of a full tiling
     const perLayer = Math.max(
       1,
@@ -169,6 +204,10 @@ export async function simulateCupFill(cavity: CupCavity, shape: CounterShape, se
         for (let n = 0; n < perLayer; n++) {
           let x = 0;
           let z = 0;
+          const yaw = pickYaw();
+          const extent = footprint(yaw);
+          const freeX = Math.max(0, halfW - extent.x);
+          const freeZ = Math.max(0, halfD - extent.z);
           for (let attempt = 0; attempt < 12; attempt++) {
             x = (random() * 2 - 1) * freeX;
             z = (random() * 2 - 1) * freeZ;
@@ -179,8 +218,7 @@ export async function simulateCupFill(cavity: CupCavity, shape: CounterShape, se
           if (Number.isNaN(x)) continue;
           placed.push({ x, z });
 
-          // Random heading, then a random tilt off flat
-          const yaw = random() * Math.PI * 2;
+          // Turned to its heading, then a random tilt off flat
           const tilt = (random() - 0.5) * 2 * maxTilt;
           const tiltAxis = random() * Math.PI * 2;
           const st = Math.sin(tilt / 2);
