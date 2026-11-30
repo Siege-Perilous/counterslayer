@@ -9,9 +9,17 @@
     height: number; // Height in pixels
     selected: boolean;
     onSelect: (id: CupId) => void;
+    onContextMenu?: (id: CupId, e: MouseEvent) => void;
   }
 
-  let { id, x, y, width, height, selected, onSelect }: Props = $props();
+  let { id, x, y, width, height, selected, onSelect, onContextMenu }: Props = $props();
+
+  function handleContextMenu(e: MouseEvent) {
+    if (!onContextMenu) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onContextMenu(id, e);
+  }
 
   function handleClick(e: MouseEvent) {
     e.stopPropagation();
@@ -32,6 +40,7 @@
   style="left: {x}px; bottom: {y}px; width: {width}px; height: {height}px;"
   onclick={handleClick}
   onkeydown={handleKeydown}
+  oncontextmenu={handleContextMenu}
   aria-label="Cup {id}"
   aria-pressed={selected}
 >

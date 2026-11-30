@@ -10,10 +10,11 @@
     trayWidth: number; // Tray width in mm
     trayDepth: number; // Tray depth in mm
     onSelectCup: (id: CupId) => void;
+    onCupContextMenu?: (id: CupId, e: MouseEvent) => void;
     onUpdateRatio: (splitPath: string, newRatio: number) => void;
   }
 
-  let { layout, selectedCupId, trayWidth, trayDepth, onSelectCup, onUpdateRatio }: Props = $props();
+  let { layout, selectedCupId, trayWidth, trayDepth, onSelectCup, onCupContextMenu, onUpdateRatio }: Props = $props();
 
   // Track container dimensions
   let containerWidth = $state(0);
@@ -211,6 +212,7 @@
       height={cup.height}
       selected={selectedCupId === cup.id}
       onSelect={onSelectCup}
+      onContextMenu={onCupContextMenu}
     />
   {/each}
 

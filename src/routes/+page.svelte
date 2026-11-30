@@ -9,6 +9,7 @@
     InputCheckbox,
     InputSlider,
     Popover,
+    ToolTip,
     Hr,
     Loader,
     addToast,
@@ -318,6 +319,8 @@
   }
 
   let selectedTray = $derived(getSelectedTray());
+  // Single tray view of a cup tray: the Preview counters toggle does nothing there
+  let cupTrayInView = $derived(viewMode === 'tray' && !!selectedTray && isCupTray(selectedTray));
   let selectedBox = $derived(getSelectedBox());
   let selectedSection = $derived(getSelectedSection());
   let globalSettings = $derived(getGlobalSettings());
@@ -2298,11 +2301,23 @@
             </Popover>
             {#if !isLayoutEditMode && !isSectionLayoutEditMode}
               <div class="toolbarRight">
-                <InputCheckbox
-                  checked={showCounters}
-                  onchange={(e) => (showCounters = e.currentTarget.checked)}
-                  label="Preview counters"
-                />
+                {#if cupTrayInView}
+                  <!-- Cup trays have no fixed counter positions; their preview runs from the cup editor -->
+                  <ToolTip positioning={{ placement: 'top' }}>
+                    <span class="toolbarRight__disabledToggle">
+                      <InputCheckbox checked={false} disabled label="Preview counters" />
+                    </span>
+                    {#snippet toolTipContent()}
+                      Right-click a cup in the editor to preview counters.
+                    {/snippet}
+                  </ToolTip>
+                {:else}
+                  <InputCheckbox
+                    checked={showCounters}
+                    onchange={(e) => (showCounters = e.currentTarget.checked)}
+                    label="Preview counters"
+                  />
+                {/if}
                 <InputCheckbox
                   checked={showReferenceLabels}
                   onchange={(e) => (showReferenceLabels = e.currentTarget.checked)}
@@ -2415,6 +2430,18 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  .toolbarRight__disabledToggle {
+    display: inline-flex;
+    opacity: 0.5;
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+
+  .toolbarRight__disabledToggle :global(label),
+  .toolbarRight__disabledToggle :global(input) {
+    cursor: not-allowed;
   }
 
   .popoverMenu {
