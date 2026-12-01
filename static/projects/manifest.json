@@ -1,6 +1,15 @@
 {
   "projects": [
     {
+      "id": "pavlovs-house",
+      "name": "Pavlov's House",
+      "description": "Solitaire defense of a Stalingrad strongpoint. A three-deck card well and a tray of token cups under the board and manuals.",
+      "author": "Dave Snider",
+      "authorUrl": "https://davesnider.com",
+      "image": "images/pavlovs-house.webp",
+      "file": "pavlovs-house.json"
+    },
+    {
       "id": "a-gest-of-robin-hood",
       "name": "A Gest of Robin Hood",
       "description": "Robin Hood against the Sheriff of Nottingham for two players. A card well and a token cup tray tucked under the board, with space kept for the player boards and punchboard.",
