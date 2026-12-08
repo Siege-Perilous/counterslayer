@@ -1,8 +1,9 @@
 name: Fly Preview
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -10,19 +11,17 @@ permissions:
 
 jobs:
   fly_preview:
-    if: github.event.pull_request.draft == false
+    # Fork PRs get no secrets under pull_request, so previews are for branches in this repo only.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: ${{ github.event.pull_request.head.repo.full_name != github.repository && 'preview' || '' }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
     concurrency:
       group: pr-${{ github.event.pull_request.number }}
 
     steps:
-      - name: Checkout PR head
+      - name: Checkout
         uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Find existing comment
         uses: peter-evans/find-comment@v4

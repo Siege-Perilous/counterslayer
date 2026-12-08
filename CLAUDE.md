@@ -8,6 +8,14 @@ Counterslayer is a Svelte/JSCad application for generating 3D-printable counter 
 
 **Never commit or push.** Do not run `git commit`, `git push`, or create PRs in this repo, even for small fixes or on branches you are reviewing. Leave all changes uncommitted in the working tree and summarize what changed — the user will review and commit. Only commit if explicitly asked to in that specific request.
 
+Exception: the scheduled dependency-update task may commit and push to the `chore/dependency-updates` branch only, and open or update the one PR for that branch. It never pushes to `main`, never merges, never force-pushes any other branch, and never creates other branches or PRs.
+
+## Dependency Policy
+
+- Do not weaken the supply-chain settings in `pnpm-workspace.yaml` (`minimumReleaseAge`, `minimumReleaseAgeExclude`, `trustPolicy`, `trustPolicyIgnoreAfter`, `allowBuilds`). If an install fails on one of them, report it and let the user decide.
+- Run tools through the lockfile (`pnpm exec <tool>`, `pnpm install --frozen-lockfile` in CI and Docker). Do not add `npx <package>` or `pnpm dlx` calls that fetch packages outside it.
+- Dependency upgrades arrive through a weekly scheduled Claude task that maintains a single PR on `chore/dependency-updates`. The user merges it.
+
 ## Geometry Iteration Workflow
 
 When making geometry changes, use this self-contained loop to iterate without user intervention:
@@ -16,8 +24,8 @@ When making geometry changes, use this self-contained loop to iterate without us
 
 ```
 1. Make code changes to geometry (lid.ts, counterTray.ts, box.ts)
-2. Regenerate STLs:     npx tsx scripts/generate-geometry.ts
-3. Verify with renders: npx tsx scripts/capture-view.ts --angle iso
+2. Regenerate STLs:     pnpm exec tsx scripts/generate-geometry.ts
+3. Verify with renders: pnpm exec tsx scripts/capture-view.ts --angle iso
 4. Read project.json for positions and layout data
 5. Check multiple angles, zoom into problem areas
 6. If not correct, go back to step 1
@@ -34,10 +42,10 @@ For full debug export (including STLs and screenshot), the user can click "Impor
 
 ```bash
 # Regenerate all STLs from project.json (box, lid, and all trays)
-npx tsx scripts/generate-geometry.ts
+pnpm exec tsx scripts/generate-geometry.ts
 
 # Optionally specify a box ID
-npx tsx scripts/generate-geometry.ts <boxId>
+pnpm exec tsx scripts/generate-geometry.ts <boxId>
 ```
 
 This reads `mesh-analysis/project.json` and regenerates STLs with the latest code changes.
@@ -150,21 +158,21 @@ Use `scripts/capture-view.ts` (Playwright-based) to render views of the app:
 # Ensure dev server is running (npm run dev)
 
 # View from preset angles
-npx tsx scripts/capture-view.ts --angle iso
-npx tsx scripts/capture-view.ts --angle top
-npx tsx scripts/capture-view.ts --angle front
+pnpm exec tsx scripts/capture-view.ts --angle iso
+pnpm exec tsx scripts/capture-view.ts --angle top
+pnpm exec tsx scripts/capture-view.ts --angle front
 
 # Zoom in
-npx tsx scripts/capture-view.ts --angle left --zoom 3
+pnpm exec tsx scripts/capture-view.ts --angle left --zoom 3
 
 # Custom camera position (Three.js Y-up coordinates)
-npx tsx scripts/capture-view.ts --pos "100,80,150" --look-at "0,25,50"
+pnpm exec tsx scripts/capture-view.ts --pos "100,80,150" --look-at "0,25,50"
 
 # Output to specific file
-npx tsx scripts/capture-view.ts --angle top --out mesh-analysis/view-top.png
+pnpm exec tsx scripts/capture-view.ts --angle top --out mesh-analysis/view-top.png
 
 # View specific items by ID (selects item and sets appropriate view mode)
-npx tsx scripts/capture-view.ts --trayId nrme206 --angle bottom --zoom 2
+pnpm exec tsx scripts/capture-view.ts --trayId nrme206 --angle bottom --zoom 2
 ```
 
 ### Viewing Specific Items by ID
@@ -173,13 +181,13 @@ Use `--trayId` to view a specific tray in isolation (sets view mode to "tray"):
 
 ```bash
 # View a specific tray's bottom (useful for checking text emboss)
-npx tsx scripts/capture-view.ts --trayId <id> --angle bottom --zoom 2
+pnpm exec tsx scripts/capture-view.ts --trayId <id> --angle bottom --zoom 2
 
 # View one section on its own (sets view mode to "section")
-npx tsx scripts/capture-view.ts --sectionId <id> --angle iso
+pnpm exec tsx scripts/capture-view.ts --sectionId <id> --angle iso
 
 # View a community project as packed in the box (explode 0 = to scale)
-npx tsx scripts/capture-view.ts --project red-dust-rebellion --view all-no-lid --explode 0 --angle iso
+pnpm exec tsx scripts/capture-view.ts --project red-dust-rebellion --view all-no-lid --explode 0 --angle iso
 
 # Get tray IDs from project.json
 cat mesh-analysis/project.json | jq '.sections[].looseTrays[] | {id, name}'

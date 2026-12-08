@@ -35,7 +35,7 @@ This project includes tooling for [Claude Code](https://github.com/anthropics/cl
 **View capture**: Use Playwright to capture views at different angles:
 
 ```bash
-npx tsx scripts/capture-view.ts --angle iso
+pnpm exec tsx scripts/capture-view.ts --angle iso
 ```
 
 The app also includes a TinkerCAD-style ViewCube for quick camera navigation.

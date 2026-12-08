@@ -1,14 +1,20 @@
 packages: []
 
-minimumReleaseAge: 1440
+engineStrict: true
+
+# Supply-chain protection. Minutes; 4320 = 3 days.
+minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
   - '@tableslayer/ui'
 
-onlyBuiltDependencies:
-  - esbuild
-  - core-js
+# Fail on a package that used to publish with provenance and no longer does.
+# Releases older than 30 days are exempt: old backports trip this check.
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 43200
 
+# Dependency install scripts are blocked unless listed here.
+# core-js only prints a funding banner, so it stays off. esbuild comes in via tsx.
 allowBuilds:
-  core-js: true
+  core-js: false
   esbuild: true

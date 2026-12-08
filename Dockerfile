@@ -8,9 +8,9 @@ WORKDIR /app
 RUN apt-get update -qq && \
     apt-get install -y python-is-python3 pkg-config build-essential
 
-RUN npm install -g pnpm@latest
+RUN corepack enable
 
-COPY package.json pnpm-lock.yaml .npmrc pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY . .
