@@ -149,9 +149,9 @@
     return '';
   });
 
-  // Height of the section holding the selected reserved space (it is drawn at that height)
-  let reservedSectionHeight = $derived.by(() => {
-    if (!selectedTray || !isReservedTray(selectedTray)) return undefined;
+  // Height of the section holding the selected tray when it is loose (loose trays are built at that height)
+  let looseTraySectionHeight = $derived.by(() => {
+    if (!selectedTray || selectedBox) return undefined;
     const project = getProject();
     const section = project.sections.find((s) => s.looseTrays.some((t) => t.id === selectedTray.id));
     if (!section) return undefined;
@@ -185,9 +185,10 @@
   // The selected tray when it is a cup tray, for its scoop / honeycomb / lid options
   let cupOptions = $derived(selectedTray && isCupTray(selectedTray) ? selectedTray : null);
 
-  // Trays expand to fill the box interior, which may be taller than natural to match section height
+  // Trays expand to fill the box interior, which may be taller than natural to match section height.
+  // Loose trays expand to the section height itself.
   let maxTrayHeight = $derived.by(() => {
-    if (!selectedBox) return 0;
+    if (!selectedBox) return looseTraySectionHeight ?? 0;
     const cardSizes = getCardSizes();
     const counterShapes = getCounterShapes();
 
@@ -595,7 +596,7 @@
         <ReservedSpaceEditor
           tray={selectedTray as ReservedTray}
           onUpdateParams={onUpdateReservedParams}
-          sectionHeight={reservedSectionHeight}
+          sectionHeight={looseTraySectionHeight}
         />
       {:else if isStandeeTray(selectedTray) && onUpdateStandeeParams}
         <StandeeTrayEditor
