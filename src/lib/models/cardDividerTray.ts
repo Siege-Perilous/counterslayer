@@ -295,45 +295,41 @@ export function getCardDividerPositions(
   return positions;
 }
 
+const STACK_LABEL_STROKE_WIDTH = 1.0; // mm, slightly thinner for smaller labels
+
+interface StackLabel {
+  segments: number[][][]; // Text strokes at the base font size
+  textCenterX: number; // Middle of the text's bounds
+  textCenterY: number;
+  fitScale: number; // Largest scale (up to 1) at which the label fits its slot and the wall
+  slotCenter: number; // Middle of the slot along the labelled wall
+}
+
 /**
- * Creates geometry for a stack label to be subtracted from the tray.
- * Labels are embossed (cut into) on walls - front wall for side-by-side, left wall for front-to-back.
- * Text is oriented perpendicular to the floor (vertical, reads bottom-to-top).
+ * Lays out a stack label and works out how large it can be.
+ * slotSize is the slot's extent along the labelled wall. Returns null when there is nothing to draw.
  */
-function createStackLabelGeometry(
-  label: string,
-  slotCenterX: number,
-  slotCenterY: number,
-  slotWidth: number,
-  slotDepth: number,
-  trayHeight: number,
-  floorThickness: number,
-  wallThickness: number,
+function measureStackLabel(
+  label: string | undefined,
+  slotCenter: number,
+  slotSize: number,
+  wallHeight: number,
   stackDirection: 'sideBySide' | 'frontToBack'
-): Geom3 | null {
-  const trimmedLabel = label.trim();
-  if (trimmedLabel.length === 0) return null;
+): StackLabel | null {
+  const trimmedLabel = label?.trim();
+  if (!trimmedLabel) return null;
 
-  const textDepth = 0.6; // mm, emboss depth
-  const strokeWidth = 1.0; // mm, slightly thinner for smaller labels
+  const strokeWidth = STACK_LABEL_STROKE_WIDTH;
   const baseTextHeight = 5; // mm, base font size before scaling
-
-  // Generate text segments
-  const textSegments = vectorText({ height: baseTextHeight, align: 'center' }, trimmedLabel.toUpperCase());
-
-  if (textSegments.length === 0) return null;
-
-  // Create text shapes
-  const textShapes = createStrokedText(textSegments, strokeWidth, textDepth + 0.1);
-
-  if (textShapes.length === 0) return null;
+  const segments = vectorText({ height: baseTextHeight, align: 'center' }, trimmedLabel.toUpperCase());
+  if (segments.length === 0) return null;
 
   // Calculate text bounds
   let minX = Infinity,
     maxX = -Infinity;
   let minY = Infinity,
     maxY = -Infinity;
-  for (const segment of textSegments) {
+  for (const segment of segments) {
     for (const point of segment) {
       minX = Math.min(minX, point[0]);
       maxX = Math.max(maxX, point[0]);
@@ -345,39 +341,41 @@ function createStackLabelGeometry(
   const textWidth = maxX - minX + strokeWidth;
   const textHeight = maxY - minY + strokeWidth;
 
-  // Calculate wall height available for text
-  const wallHeight = trayHeight - floorThickness;
-  const wallCenterZ = floorThickness + wallHeight / 2;
-
-  // Minimum margins
   const verticalMargin = 2;
   const availableVertical = wallHeight - verticalMargin * 2;
+  const availableHorizontal = slotSize - strokeWidth * 2;
 
   // Skip if wall is too short for readable text
   if (availableVertical < 3) return null;
 
-  // Calculate scale based on text orientation
-  let textScale: number;
-  if (stackDirection === 'sideBySide') {
-    // Horizontal text: textWidth is horizontal, textHeight is vertical
-    const availableHorizontal = slotWidth - strokeWidth * 2;
-    const scaleH = Math.min(1, availableHorizontal / textWidth);
-    const scaleV = Math.min(1, availableVertical / textHeight);
-    textScale = Math.min(scaleH, scaleV);
-  } else {
-    // Vertical text: textWidth becomes vertical, textHeight becomes horizontal
-    const availableHorizontal = slotDepth - strokeWidth * 2;
-    const scaleH = Math.min(1, availableHorizontal / textHeight);
-    const scaleV = Math.min(1, availableVertical / textWidth);
-    textScale = Math.min(scaleH, scaleV);
-  }
+  // Side by side the text runs along the wall; front to back it runs up the wall
+  const fitScale =
+    stackDirection === 'sideBySide'
+      ? Math.min(1, availableHorizontal / textWidth, availableVertical / textHeight)
+      : Math.min(1, availableHorizontal / textHeight, availableVertical / textWidth);
+
+  return { segments, textCenterX: (minX + maxX) / 2, textCenterY: (minY + maxY) / 2, fitScale, slotCenter };
+}
+
+/**
+ * Creates geometry for a stack label to be subtracted from the tray.
+ * Labels are embossed (cut into) on walls - front wall for side-by-side, left wall for front-to-back.
+ * Text is oriented perpendicular to the floor (vertical, reads bottom-to-top).
+ */
+function createStackLabelGeometry(
+  label: StackLabel,
+  textScale: number,
+  wallCenterZ: number,
+  stackDirection: 'sideBySide' | 'frontToBack'
+): Geom3 | null {
+  const { segments, textCenterX, textCenterY, slotCenter } = label;
+  const textDepth = 0.6; // mm, emboss depth
+
+  const textShapes = createStrokedText(segments, STACK_LABEL_STROKE_WIDTH, textDepth + 0.1);
+  if (textShapes.length === 0) return null;
 
   // Combine text shapes
   let combinedText = union(...textShapes);
-
-  // Center point of original text
-  const textCenterX = (minX + maxX) / 2;
-  const textCenterY = (minY + maxY) / 2;
 
   // First center the text at origin, then scale
   combinedText = translate([-textCenterX, -textCenterY, 0], combinedText);
@@ -390,7 +388,7 @@ function createStackLabelGeometry(
     // Stand text up perpendicular to floor
     combinedText = rotateX(-Math.PI / 2, combinedText);
     // Position at front wall surface
-    combinedText = translate([slotCenterX, -0.1, wallCenterZ], combinedText);
+    combinedText = translate([slotCenter, -0.1, wallCenterZ], combinedText);
   } else {
     // Left wall: text vertical (reading bottom-to-top), visible from -X
     // Mirror so text reads correctly when embossed
@@ -402,7 +400,7 @@ function createStackLabelGeometry(
     // Rotate to face the left wall
     combinedText = rotateZ(-Math.PI / 2, combinedText);
     // Position at left wall surface
-    combinedText = translate([-0.1, slotCenterY, wallCenterZ], combinedText);
+    combinedText = translate([-0.1, slotCenter, wallCenterZ], combinedText);
   }
 
   return combinedText;
@@ -659,73 +657,33 @@ export function createCardDividerTray(
 
   // Emboss stack labels on walls
   if (showStackLabels) {
-    const stackLabelCuts: Geom3[] = [];
+    const wallHeight = trayHeight - floorThickness;
+    const labels: StackLabel[] = [];
 
-    if (stackDirection === 'sideBySide') {
-      // Labels on front wall, beneath each stack
-      let currentX = wallThickness;
+    // Side by side: labels on the front wall, beneath each stack
+    // Front to back: labels on the left wall, next to each stack
+    let slotStart = wallThickness;
+    for (const stack of stacks) {
+      const cardSize = getCardSize(stack.cardSizeId, customCardSizes);
+      if (!cardSize) continue;
 
-      for (const stack of stacks) {
-        const cardSize = getCardSize(stack.cardSizeId, customCardSizes);
-        if (!cardSize) continue;
+      const slotSize =
+        stackDirection === 'sideBySide'
+          ? (orientation === 'vertical' ? cardSize.width : cardSize.length) + clearance * 2
+          : stack.count * cardSize.thickness + clearance * 2;
 
-        const { width: cardWidth, length: cardLength, thickness: cardThickness } = cardSize;
+      const label = measureStackLabel(stack.label, slotStart + slotSize / 2, slotSize, wallHeight, stackDirection);
+      if (label) labels.push(label);
 
-        const slotWidth = orientation === 'vertical' ? cardWidth + clearance * 2 : cardLength + clearance * 2;
-        const slotDepth = stack.count * cardThickness + clearance * 2;
-        const slotCenterX = currentX + slotWidth / 2;
-        const slotCenterY = trayDepth / 2;
-
-        if (stack.label?.trim()) {
-          const labelGeom = createStackLabelGeometry(
-            stack.label,
-            slotCenterX,
-            slotCenterY,
-            slotWidth,
-            slotDepth,
-            trayHeight,
-            floorThickness,
-            wallThickness,
-            stackDirection
-          );
-          if (labelGeom) stackLabelCuts.push(labelGeom);
-        }
-
-        currentX += slotWidth + wallThickness;
-      }
-    } else {
-      // Labels on left wall, next to each stack
-      let currentY = wallThickness;
-
-      for (const stack of stacks) {
-        const cardSize = getCardSize(stack.cardSizeId, customCardSizes);
-        if (!cardSize) continue;
-
-        const { width: cardWidth, length: cardLength, thickness: cardThickness } = cardSize;
-
-        const slotWidth = orientation === 'vertical' ? cardWidth + clearance * 2 : cardLength + clearance * 2;
-        const slotDepth = stack.count * cardThickness + clearance * 2;
-        const slotCenterX = trayWidth / 2;
-        const slotCenterY = currentY + slotDepth / 2;
-
-        if (stack.label?.trim()) {
-          const labelGeom = createStackLabelGeometry(
-            stack.label,
-            slotCenterX,
-            slotCenterY,
-            slotWidth,
-            slotDepth,
-            trayHeight,
-            floorThickness,
-            wallThickness,
-            stackDirection
-          );
-          if (labelGeom) stackLabelCuts.push(labelGeom);
-        }
-
-        currentY += slotDepth + wallThickness;
-      }
+      slotStart += slotSize + wallThickness;
     }
+
+    // All labels on a tray share one size: the largest that fits every one of them
+    const textScale = Math.min(...labels.map((label) => label.fitScale));
+    const wallCenterZ = floorThickness + wallHeight / 2;
+    const stackLabelCuts = labels
+      .map((label) => createStackLabelGeometry(label, textScale, wallCenterZ, stackDirection))
+      .filter((geom) => geom !== null);
 
     if (stackLabelCuts.length > 0) {
       tray = subtract(tray, ...stackLabelCuts);
