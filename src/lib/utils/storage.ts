@@ -536,6 +536,34 @@ function renameLayersToSections(data: unknown): Project | LegacyProject {
   } as unknown as Project;
 }
 
+/** Adds copies of the defaults that are not in the list, optionally only those with an ID in `onlyIds`. */
+function addMissingDefaults<T extends { id: string }>(items: T[], defaults: T[], onlyIds?: Set<string>): void {
+  const existingIds = new Set(items.map((item) => item.id));
+  for (const item of defaults) {
+    if (!existingIds.has(item.id) && (!onlyIds || onlyIds.has(item.id))) items.push({ ...item });
+  }
+}
+
+/** IDs of every counter shape, card size and standee that a tray in these sections uses. */
+function getReferencedIds(sections: Section[]): Set<string> {
+  const ids = new Set<string>();
+  for (const section of sections) {
+    for (const tray of [...section.boxes.flatMap((box) => box.trays), ...section.looseTrays]) {
+      if (tray.type === 'counter') {
+        for (const [shapeId] of tray.params.topLoadedStacks) ids.add(shapeId);
+        for (const [shapeId] of tray.params.edgeLoadedStacks) ids.add(shapeId);
+      } else if (tray.type === 'cardDraw') {
+        ids.add(tray.params.cardSizeId);
+      } else if (tray.type === 'cardDivider' || tray.type === 'cardWell') {
+        for (const stack of tray.params.stacks) ids.add(stack.cardSizeId);
+      } else if (tray.type === 'standee') {
+        ids.add(tray.params.standeeId);
+      }
+    }
+  }
+  return ids;
+}
+
 // Migrate a full project to ensure all fields have valid values
 export function migrateProjectData(input: Project | LegacyProject): Project {
   const project = renameLayersToSections(input);
@@ -565,33 +593,19 @@ export function migrateProjectData(input: Project | LegacyProject): Project {
     cardSizes = extractCardSizesFromLegacy(allBoxes);
   }
 
-  // Ensure DEFAULT_CARD_SIZES are always present (they may be missing if cardSizes was empty)
-  const existingCardSizeIds = new Set(cardSizes.map((s) => s.id));
-  for (const defaultSize of DEFAULT_CARD_SIZES) {
-    if (!existingCardSizeIds.has(defaultSize.id)) {
-      cardSizes.push({ ...defaultSize });
-    }
-  }
-
-  // Ensure DEFAULT_COUNTER_SHAPES are always present (they may be missing if counterShapes was empty)
-  const existingShapeIds = new Set(counterShapes.map((s) => s.id));
-  for (const defaultShape of DEFAULT_COUNTER_SHAPES) {
-    if (!existingShapeIds.has(defaultShape.id)) {
-      counterShapes.push({ ...defaultShape });
-    }
-  }
-
-  // Standees are a newer global - older projects won't have them. Start from any
-  // existing array and backfill the defaults.
-  const standees: Standee[] = Array.isArray((project as { standees?: unknown }).standees)
+  // Standees are a newer global - older projects won't have them
+  const hasStandees = Array.isArray((project as { standees?: unknown }).standees);
+  const standees: Standee[] = hasStandees
     ? (project as { standees: Standee[] }).standees.map((s) => (s.id ? s : { ...s, id: generateId() }))
     : [];
-  const existingStandeeIds = new Set(standees.map((s) => s.id));
-  for (const defaultStandee of DEFAULT_STANDEES) {
-    if (!existingStandeeIds.has(defaultStandee.id)) {
-      standees.push({ ...defaultStandee });
-    }
+
+  // Only projects from before these lists existed get every default. Once a project has a list,
+  // a missing default means the user deleted it, so it has to stay gone.
+  if (!hasCounterShapesAndCardSizes) {
+    addMissingDefaults(cardSizes, DEFAULT_CARD_SIZES);
+    addMissingDefaults(counterShapes, DEFAULT_COUNTER_SHAPES);
   }
+  if (!hasStandees) addMissingDefaults(standees, DEFAULT_STANDEES);
 
   // Migrate counterShapes to include thickness if missing
   // Get default thickness from first counter tray's params, or use default
@@ -692,6 +706,12 @@ export function migrateProjectData(input: Project | LegacyProject): Project {
       looseTrays: migratedLooseTrays
     };
   });
+
+  // A deleted default that a tray still uses comes back, otherwise that tray would lose its contents
+  const referencedIds = getReferencedIds(migratedSections);
+  addMissingDefaults(cardSizes, DEFAULT_CARD_SIZES, referencedIds);
+  addMissingDefaults(counterShapes, DEFAULT_COUNTER_SHAPES, referencedIds);
+  addMissingDefaults(standees, DEFAULT_STANDEES, referencedIds);
 
   return {
     ...project,
