@@ -12,6 +12,32 @@ const WELD = 2e-3;
 const ON_EDGE = 2e-3;
 
 /**
+ * Remove pairs of triangles that share the same three vertices but face opposite ways.
+ *
+ * Splitting an edge at a vertex that is almost, but not exactly, on it can fold a sliver triangle
+ * flat against its neighbour. The pair encloses nothing, but its edges end up shared by four faces,
+ * which slicers report as non-manifold. Dropping both leaves the surrounding edges paired.
+ */
+function cancelFoldedTriangles(triangles: [number, number, number][]): [number, number, number][] {
+  const removed = new Set<number>();
+  // Unmatched triangles by vertex set, split by winding
+  const open = new Map<string, { even: number[]; odd: number[] }>();
+  triangles.forEach(([a, b, c], index) => {
+    const key = [a, b, c].sort((m, n) => m - n).join();
+    let entry = open.get(key);
+    if (!entry) open.set(key, (entry = { even: [], odd: [] }));
+    const isEven = (a < b && b < c) || (b < c && c < a) || (c < a && a < b);
+    const opposite = (isEven ? entry.odd : entry.even).pop();
+    if (opposite === undefined) {
+      (isEven ? entry.even : entry.odd).push(index);
+    } else {
+      removed.add(opposite).add(index);
+    }
+  });
+  return removed.size === 0 ? triangles : triangles.filter((_, index) => !removed.has(index));
+}
+
+/**
  * Close T-junctions so the mesh is watertight (no "non-manifold edges" in a slicer).
  *
  * JSCAD booleans leave edges where one face has a single long edge and its neighbour has the same
@@ -112,7 +138,10 @@ export function repairTJunctions(geom: Geom3): Geom3 {
         const mids = pointsOnEdge(p, q);
         if (mids.length === 0) continue;
         const chain = [p, ...mids, q];
-        for (let i = 0; i < chain.length - 1; i++) next.push([chain[i], chain[i + 1], r]);
+        for (let i = 0; i < chain.length - 1; i++) {
+          // In a sliver, r itself can be one of the mids; the pieces touching it are empty
+          if (chain[i] !== r && chain[i + 1] !== r) next.push([chain[i], chain[i + 1], r]);
+        }
         split = true;
         changed = true;
       }
@@ -122,5 +151,7 @@ export function repairTJunctions(geom: Geom3): Geom3 {
     if (!changed) break;
   }
 
-  return geom3.create(triangles.map(([a, b, c]) => poly3.create([points[a], points[b], points[c]])));
+  return geom3.create(
+    cancelFoldedTriangles(triangles).map(([a, b, c]) => poly3.create([points[a], points[b], points[c]]))
+  );
 }

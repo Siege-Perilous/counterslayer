@@ -40,12 +40,14 @@ const generalize = (jscad.modifiers as any).generalize as (
 
 /**
  * Clean geometry before STL export to reduce non-manifold edges.
- * Applies snap and simplify (merge coplanar polygons).
+ * Applies simplify (merge coplanar polygons).
  * Then closes T-junctions so slicers do not report non-manifold edges (output is triangles).
  */
 function cleanGeometryForExport(geom: Geom3): Geom3 {
   // generalize() does not close the T-junctions booleans leave behind; repairTJunctions does
-  return repairTJunctions(generalize({ snap: true, simplify: true }, geom));
+  // Don't pass snap: it rounds to a grid that grows with the part, which on large trays moves vertices
+  // further than repairTJunctions' tolerance and leaves gaps. The repair welds vertices itself.
+  return repairTJunctions(generalize({ simplify: true }, geom));
 }
 
 const MESH_ANALYSIS_DIR = join(import.meta.dirname, '..', 'mesh-analysis');
