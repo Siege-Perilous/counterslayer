@@ -124,7 +124,8 @@ Options:
   --explode <0-100>    Explode amount for the all-sections view (0 = to scale)
   --project <id>       Load a community project first (omaha, burning-banners,
                        witchcraft, red-dust-rebellion, plum-island-horror,
-                       a-gest-of-robin-hood, pavlovs-house)
+                       a-gest-of-robin-hood, pavlovs-house,
+                       nemos-war)
   --debug-export       Click "Debug for Claude" button to export project.json
 
 Examples:

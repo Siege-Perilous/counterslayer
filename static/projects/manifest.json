@@ -1,6 +1,15 @@
 {
   "projects": [
     {
+      "id": "nemos-war",
+      "name": "Nemo's War: Ultimate Edition",
+      "description": "Solitaire voyage aboard the Nautilus, sized for the Ultimate Edition box. Card wells and a dice and figure cup beside three layers: the board and rules, ship and treasure tokens, then player pieces.",
+      "author": "Dave Snider",
+      "authorUrl": "https://davesnider.com",
+      "image": "images/nemos-war.webp",
+      "file": "nemos-war.json"
+    },
+    {
       "id": "pavlovs-house",
       "name": "Pavlov's House",
       "description": "Solitaire defense of a Stalingrad strongpoint. A three-deck card well and a tray of token cups under the board and manuals.",
