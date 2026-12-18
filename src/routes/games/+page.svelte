@@ -45,9 +45,6 @@
               <a class="gameCard__title" href={`${resolve('/')}?project=${encodeURIComponent(project.id)}`}>
                 {project.name}
               </a>
-              {#if project.description}
-                <p class="gameCard__description">{project.description}</p>
-              {/if}
               <p class="gameCard__credits">
                 Insert by
                 {#if project.authorUrl}
@@ -152,13 +149,6 @@
 
   .gameCard__title:hover {
     text-decoration: underline;
-  }
-
-  .gameCard__description {
-    margin: 0;
-    color: var(--fgMuted);
-    font-size: 0.875rem;
-    line-height: 1.5;
   }
 
   .gameCard__credits {
