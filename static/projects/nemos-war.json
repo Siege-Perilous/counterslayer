@@ -1,0 +1,620 @@
+{
+  "version": 3,
+  "sections": [
+    {
+      "id": "ug7i0r6",
+      "name": "Reserved",
+      "boxes": [],
+      "looseTrays": [
+        {
+          "id": "h2x3eod",
+          "type": "reserved",
+          "name": "Board + Rules",
+          "color": "#8a8f98",
+          "rotationOverride": "auto",
+          "params": {
+            "width": 213,
+            "depth": 285,
+            "height": 17
+          }
+        }
+      ],
+      "manualLayout": {
+        "boxes": [],
+        "looseTrays": [
+          {
+            "trayId": "h2x3eod",
+            "x": 70,
+            "y": 0,
+            "rotation": 0
+          }
+        ]
+      },
+      "placement": {
+        "x": 72,
+        "y": 0,
+        "z": 0,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "cl5zd98",
+      "name": "Cards",
+      "boxes": [],
+      "looseTrays": [
+        {
+          "id": "cjkzcb8",
+          "type": "cardDivider",
+          "name": "Other cards",
+          "color": "#3d7a6a",
+          "rotationOverride": "auto",
+          "params": {
+            "stacks": [
+              {
+                "cardSizeId": "card-standard",
+                "count": 4,
+                "label": "Rising action"
+              },
+              {
+                "cardSizeId": "card-standard",
+                "count": 13,
+                "label": "Finale"
+              },
+              {
+                "cardSizeId": "card-standard",
+                "count": 7,
+                "label": "Dakkar"
+              },
+              {
+                "cardSizeId": "card-standard",
+                "count": 9,
+                "label": "Motive UPGD"
+              },
+              {
+                "cardSizeId": "card-standard",
+                "count": 19,
+                "label": "Nautilus UPGD"
+              },
+              {
+                "cardSizeId": "card-standard",
+                "count": 16,
+                "label": "Multiplayer"
+              }
+            ],
+            "orientation": "horizontal",
+            "stackDirection": "frontToBack",
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "clearance": 2,
+            "rimHeight": 0
+          },
+          "showEmboss": false
+        },
+        {
+          "id": "k99pkpf",
+          "type": "cardDivider",
+          "name": "Events",
+          "color": "#3d7a6a",
+          "rotationOverride": "auto",
+          "params": {
+            "stacks": [
+              {
+                "cardSizeId": "card-standard",
+                "count": 128,
+                "label": "Events"
+              }
+            ],
+            "orientation": "horizontal",
+            "stackDirection": "frontToBack",
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "clearance": 2,
+            "rimHeight": 0
+          },
+          "showEmboss": false,
+          "showStackLabels": false
+        }
+      ],
+      "manualLayout": {
+        "boxes": [],
+        "looseTrays": [
+          {
+            "trayId": "k99pkpf",
+            "x": 0,
+            "y": 186,
+            "rotation": 90
+          },
+          {
+            "trayId": "cjkzcb8",
+            "x": 0,
+            "y": 0,
+            "rotation": 90
+          }
+        ]
+      },
+      "placement": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotation": 180
+      }
+    },
+    {
+      "id": "7ttmhyg",
+      "name": "Dice",
+      "boxes": [],
+      "looseTrays": [
+        {
+          "id": "d3jm0wx",
+          "type": "cup",
+          "name": "Dice and Figs",
+          "color": "#d4956a",
+          "rotationOverride": "auto",
+          "params": {
+            "layout": {
+              "root": {
+                "type": "cup",
+                "id": "13pbypr"
+              }
+            },
+            "trayWidth": 72,
+            "trayDepth": 87,
+            "cupCavityHeight": 66,
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "cornerRadius": 6,
+            "scoops": true,
+            "lidEnabled": false,
+            "honeycombBottom": false,
+            "honeycombLid": false,
+            "lidEmboss": true
+          },
+          "showEmboss": false
+        }
+      ],
+      "placement": {
+        "x": 0,
+        "y": 99,
+        "z": 0,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "u4qaavl",
+      "name": "Ships",
+      "boxes": [],
+      "looseTrays": [
+        {
+          "id": "l3s4c1b",
+          "type": "cup",
+          "name": "Ships",
+          "color": "#a36b5a",
+          "rotationOverride": "auto",
+          "params": {
+            "layout": {
+              "root": {
+                "type": "split",
+                "direction": "vertical",
+                "ratio": 0.5,
+                "first": {
+                  "type": "cup",
+                  "id": "1h540f6"
+                },
+                "second": {
+                  "type": "split",
+                  "direction": "vertical",
+                  "ratio": 0.5,
+                  "first": {
+                    "type": "split",
+                    "direction": "horizontal",
+                    "ratio": 0.5,
+                    "first": {
+                      "type": "split",
+                      "direction": "horizontal",
+                      "ratio": 0.5,
+                      "first": {
+                        "type": "cup",
+                        "id": "wm518v0"
+                      },
+                      "second": {
+                        "type": "cup",
+                        "id": "iyw9hao"
+                      }
+                    },
+                    "second": {
+                      "type": "split",
+                      "direction": "horizontal",
+                      "ratio": 0.5,
+                      "first": {
+                        "type": "cup",
+                        "id": "r5lp6t1"
+                      },
+                      "second": {
+                        "type": "cup",
+                        "id": "o5dqyci"
+                      }
+                    }
+                  },
+                  "second": {
+                    "type": "split",
+                    "direction": "horizontal",
+                    "ratio": 0.5,
+                    "first": {
+                      "type": "split",
+                      "direction": "horizontal",
+                      "ratio": 0.5,
+                      "first": {
+                        "type": "cup",
+                        "id": "2l0f4ql"
+                      },
+                      "second": {
+                        "type": "cup",
+                        "id": "9llc2fy"
+                      }
+                    },
+                    "second": {
+                      "type": "split",
+                      "direction": "horizontal",
+                      "ratio": 0.5,
+                      "first": {
+                        "type": "cup",
+                        "id": "uz523f3"
+                      },
+                      "second": {
+                        "type": "cup",
+                        "id": "qw64zlg"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "trayWidth": 213,
+            "trayDepth": 144,
+            "cupCavityHeight": 23.5,
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "cornerRadius": 6,
+            "scoops": true,
+            "lidEnabled": false,
+            "honeycombBottom": false,
+            "honeycombLid": false,
+            "lidEmboss": true
+          },
+          "showEmboss": false
+        },
+        {
+          "id": "vh752ai",
+          "type": "cup",
+          "name": "Treasure",
+          "color": "#5a7c6a",
+          "rotationOverride": "auto",
+          "params": {
+            "layout": {
+              "root": {
+                "type": "split",
+                "direction": "vertical",
+                "ratio": 0.5,
+                "first": {
+                  "type": "split",
+                  "direction": "horizontal",
+                  "ratio": 0.3333333333333333,
+                  "first": {
+                    "type": "cup",
+                    "id": "ibscdya"
+                  },
+                  "second": {
+                    "type": "cup",
+                    "id": "yvrxcy9"
+                  }
+                },
+                "second": {
+                  "type": "split",
+                  "direction": "horizontal",
+                  "ratio": 0.3333333333333333,
+                  "first": {
+                    "type": "split",
+                    "direction": "vertical",
+                    "ratio": 0.5,
+                    "first": {
+                      "type": "cup",
+                      "id": "u6jc65f"
+                    },
+                    "second": {
+                      "type": "cup",
+                      "id": "40jtau8"
+                    }
+                  },
+                  "second": {
+                    "type": "split",
+                    "direction": "vertical",
+                    "ratio": 0.5,
+                    "first": {
+                      "type": "cup",
+                      "id": "f93rebn"
+                    },
+                    "second": {
+                      "type": "cup",
+                      "id": "mn67mqx"
+                    }
+                  }
+                }
+              }
+            },
+            "trayWidth": 213,
+            "trayDepth": 141,
+            "cupCavityHeight": null,
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "cornerRadius": 6,
+            "scoops": true,
+            "lidEnabled": false,
+            "honeycombBottom": false,
+            "honeycombLid": false,
+            "lidEmboss": true
+          },
+          "showEmboss": false
+        }
+      ],
+      "placement": {
+        "x": 72,
+        "y": 0,
+        "z": 17,
+        "rotation": 0
+      },
+      "manualLayout": {
+        "boxes": [],
+        "looseTrays": [
+          {
+            "trayId": "l3s4c1b",
+            "x": 0,
+            "y": 0,
+            "rotation": 0
+          },
+          {
+            "trayId": "vh752ai",
+            "x": 0,
+            "y": 144,
+            "rotation": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "b1ska3a",
+      "name": "Player stuff",
+      "boxes": [],
+      "looseTrays": [
+        {
+          "id": "v2khf84",
+          "type": "cup",
+          "name": "Gems / Cubes / Random",
+          "color": "#c9503c",
+          "rotationOverride": "auto",
+          "params": {
+            "layout": {
+              "root": {
+                "type": "split",
+                "direction": "vertical",
+                "ratio": 0.3333333333333333,
+                "first": {
+                  "type": "cup",
+                  "id": "hqea65c"
+                },
+                "second": {
+                  "type": "split",
+                  "direction": "vertical",
+                  "ratio": 0.5,
+                  "first": {
+                    "type": "cup",
+                    "id": "kedqbbq"
+                  },
+                  "second": {
+                    "type": "split",
+                    "direction": "horizontal",
+                    "ratio": 0.5,
+                    "first": {
+                      "type": "cup",
+                      "id": "xi0adxq"
+                    },
+                    "second": {
+                      "type": "cup",
+                      "id": "3lzy8yq"
+                    }
+                  }
+                }
+              }
+            },
+            "trayWidth": 213,
+            "trayDepth": 123,
+            "cupCavityHeight": 23.5,
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "cornerRadius": 6,
+            "scoops": true,
+            "lidEnabled": false,
+            "honeycombBottom": false,
+            "honeycombLid": false,
+            "lidEmboss": true
+          },
+          "showEmboss": false
+        },
+        {
+          "id": "rsfu7g9",
+          "type": "cup",
+          "name": "Bags and Motive / Resource",
+          "color": "#b7cb95",
+          "rotationOverride": "auto",
+          "params": {
+            "layout": {
+              "root": {
+                "type": "split",
+                "direction": "vertical",
+                "ratio": 0.5846645367412141,
+                "first": {
+                  "type": "cup",
+                  "id": "hqea65c"
+                },
+                "second": {
+                  "type": "split",
+                  "direction": "horizontal",
+                  "ratio": 0.43929599893504173,
+                  "first": {
+                    "type": "cup",
+                    "id": "kmj7ob7"
+                  },
+                  "second": {
+                    "type": "cup",
+                    "id": "iobk370"
+                  }
+                }
+              }
+            },
+            "trayWidth": 213,
+            "trayDepth": 162,
+            "cupCavityHeight": null,
+            "wallThickness": 2,
+            "floorThickness": 2,
+            "cornerRadius": 6,
+            "scoops": true,
+            "lidEnabled": false,
+            "honeycombBottom": false,
+            "honeycombLid": false,
+            "lidEmboss": true
+          },
+          "showEmboss": false
+        }
+      ],
+      "manualLayout": {
+        "boxes": [],
+        "looseTrays": [
+          {
+            "trayId": "v2khf84",
+            "x": 70,
+            "y": 0,
+            "rotation": 0
+          },
+          {
+            "trayId": "rsfu7g9",
+            "x": 70,
+            "y": 123,
+            "rotation": 0
+          }
+        ]
+      },
+      "placement": {
+        "x": 72,
+        "y": 0,
+        "z": 42.5,
+        "rotation": 0
+      }
+    }
+  ],
+  "counterShapes": [
+    {
+      "name": "Dice",
+      "baseShape": "rectangle",
+      "width": 16,
+      "length": 16,
+      "thickness": 16,
+      "id": "adn1ei9"
+    },
+    {
+      "name": "Gems",
+      "baseShape": "rectangle",
+      "width": 15,
+      "length": 15,
+      "thickness": 15,
+      "id": "zdtu1z5"
+    },
+    {
+      "name": "Cubes",
+      "baseShape": "rectangle",
+      "width": 10,
+      "length": 10,
+      "thickness": 10,
+      "id": "ievv8ty"
+    },
+    {
+      "name": "Marker",
+      "baseShape": "rectangle",
+      "width": 17,
+      "length": 17,
+      "thickness": 6.5,
+      "id": "svvddu8"
+    },
+    {
+      "name": "Ships",
+      "baseShape": "rectangle",
+      "width": 36,
+      "length": 21,
+      "thickness": 2,
+      "id": "mxvddoe"
+    },
+    {
+      "name": "Treasure",
+      "baseShape": "rectangle",
+      "width": 15,
+      "length": 20,
+      "thickness": 2,
+      "id": "g9lnn4u"
+    },
+    {
+      "name": "Hidden",
+      "baseShape": "square",
+      "width": 18.25,
+      "length": 18.25,
+      "thickness": 2,
+      "id": "5x9pfpu"
+    },
+    {
+      "name": "Character resource",
+      "baseShape": "rectangle",
+      "width": 58,
+      "length": 25,
+      "thickness": 2,
+      "id": "x473aaw"
+    },
+    {
+      "name": "Figurine",
+      "baseShape": "rectangle",
+      "width": 48,
+      "length": 27,
+      "thickness": 13,
+      "id": "qaiyjrj"
+    },
+    {
+      "name": "Motives",
+      "baseShape": "rectangle",
+      "width": 65,
+      "length": 65,
+      "thickness": 2,
+      "id": "hnb1e74"
+    }
+  ],
+  "cardSizes": [
+    {
+      "id": "card-standard",
+      "name": "Standard",
+      "width": 66,
+      "length": 91,
+      "thickness": 0.5
+    },
+    {
+      "name": "Captaincy",
+      "width": 66,
+      "length": 91,
+      "thickness": 2,
+      "id": "ojeqf44"
+    }
+  ],
+  "standees": [],
+  "selectedSectionId": "u4qaavl",
+  "selectedBoxId": null,
+  "selectedTrayId": "k99pkpf",
+  "globalSettings": {
+    "gameContainerWidth": 285,
+    "gameContainerDepth": 285,
+    "gameContainerHeight": 68
+  }
+}
