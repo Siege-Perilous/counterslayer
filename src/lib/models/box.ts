@@ -976,9 +976,17 @@ export function getBoxExteriorDimensions(
   };
 }
 
-// Get lid height for a box (lid thickness is 2x wall thickness)
+// How far the lid adds to a box's height once it is on. The lid is 2x wall thickness tall, but its
+// lip (1x wall thickness) drops over the recess at the top of the box, so only the top plate
+// (1x wall thickness) sits above the box body.
 export function getLidHeight(box: Box): number {
-  return box.wallThickness * 2;
+  return box.wallThickness;
+}
+
+// Height trays in a box are made at so the closed box comes out at the section height:
+// section height minus the lid, the box floor and the headroom (tolerance) above the trays.
+export function getRequiredTrayHeightForBox(box: Box, sectionHeight: number): number {
+  return Math.max(sectionHeight - getLidHeight(box) - box.floorThickness - box.tolerance, 0);
 }
 
 // Get total assembled height (box + lid)

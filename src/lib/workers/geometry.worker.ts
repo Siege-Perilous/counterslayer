@@ -6,6 +6,7 @@
 import {
   arrangeTrays,
   calculateTraySpacers,
+  getRequiredTrayHeightForBox,
   getSharedTrayHeight,
   getTrayDimensionsForTray,
   validateCustomDimensions,
@@ -130,26 +131,6 @@ function calculateUnifiedSectionHeight(
   standees: Standee[] = []
 ): number {
   return calculateSectionHeight(section, { cardSizes, counterShapes, standees });
-}
-
-/**
- * Calculate the required interior tray height for a box to match a target section height.
- * The lid slides into the box - only the flat top (lid thickness) sticks above.
- * Box body = section height - lid thickness (visible part)
- * Box interior = box body - floor thickness
- * Required tray height = box interior
- */
-function getRequiredTrayHeightForBox(box: Box, targetSectionHeight: number): number {
-  // Only the lid thickness (flat top) sticks above the box, not the full lid height
-  const lidThickness = box.lidParams?.thickness ?? 2;
-  const floorThickness = box.floorThickness;
-
-  // Box body = section height - lid visible height
-  // Tray height = box interior = box body - floor
-  const requiredTrayHeight = targetSectionHeight - lidThickness - floorThickness;
-
-  // Return at least 0 (shouldn't happen in practice)
-  return Math.max(requiredTrayHeight, 0);
 }
 
 // Message types
@@ -676,7 +657,9 @@ function handleGenerate(msg: GenerateMessage): void {
       const naturalMaxHeight = getSharedTrayHeight(
         placements.map((p) => ({ tray: p.tray, height: p.dimensions.height }))
       );
-      const maxHeight = selectedSectionHeight > 0 ? requiredTrayHeight : naturalMaxHeight;
+      // The floor spacer (custom box height) is added on top of this, so leave it out here
+      const boxSpacerHeight = spacerInfo[0]?.floorSpacerHeight ?? 0;
+      const maxHeight = Math.max(requiredTrayHeight - boxSpacerHeight, naturalMaxHeight);
 
       // Find spacer for selected tray
       const selectedSpacer = spacerInfo.find((s) => s.trayId === tray.id);
@@ -857,7 +840,9 @@ function handleGenerate(msg: GenerateMessage): void {
       const maxNaturalTrayHeight = getSharedTrayHeight(
         boxPlacements.map((p) => ({ tray: p.tray, height: p.dimensions.height }))
       );
-      const boxMaxHeight = Math.max(requiredTrayHeight, maxNaturalTrayHeight);
+      // The floor spacer (custom box height) is added on top of this, so leave it out here
+      const boxSpacerHeight = boxSpacerInfo[0]?.floorSpacerHeight ?? 0;
+      const boxMaxHeight = Math.max(requiredTrayHeight - boxSpacerHeight, maxNaturalTrayHeight);
 
       // Cache JSCAD geometries for this box's trays
       const cachedTraysForBox: { jscadGeom: Geom3; name: string }[] = [];

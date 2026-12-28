@@ -1,7 +1,7 @@
 import type { Box, CardSize, CounterShape, LidParams, Standee } from '#lib/types/project.js';
 import jscad from '@jscad/modeling';
 import type { Geom3 } from '@jscad/modeling/src/geometries/types';
-import { arrangeTrays, calculateMinimumBoxDimensions, getBoxInteriorDimensions } from './box';
+import { arrangeTrays, calculateMinimumBoxDimensions, getBoxInteriorDimensions, getLidHeight } from './box';
 import { createHoneycombUnion, defaultHoneycombParams, type HoneycombExclusion } from './honeycomb';
 import { createStrokedText } from './strokedText';
 
@@ -134,14 +134,11 @@ export function createBoxWithLidGrooves(
   const extWidth = box.customWidth ?? minimums.minWidth;
   const extDepth = box.customDepth ?? minimums.minDepth;
   const naturalHeight = box.customBoxHeight ?? minimums.minHeight;
-  // The lid slides into the box - only the flat top (thickness) sticks above
-  // The rails extend down INTO the box walls, so don't subtract the full lid height
-  const lidThickness = box.lidParams?.thickness ?? 2;
-  // Use target height if provided and valid, otherwise use natural height
-  // The target height is the section exterior height; subtract only lid visible height (thickness) for box body
+  // The lid's lip drops over the recess, so only its top plate sits above the box body.
+  // The target height is the section exterior height (box + lid on); subtract that plate for the body.
   const extHeight =
     targetExteriorHeight !== undefined && targetExteriorHeight > 0
-      ? Math.max(targetExteriorHeight - lidThickness, naturalHeight)
+      ? Math.max(targetExteriorHeight - getLidHeight(box), naturalHeight)
       : naturalHeight;
 
   // Calculate gaps for fill logic

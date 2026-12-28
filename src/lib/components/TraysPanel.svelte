@@ -40,7 +40,12 @@
   import type { StandeeTrayParams } from '#lib/models/standeeTray.js';
   import { countCups } from '#lib/types/cupLayout.js';
   import { countCells } from '#lib/types/cardWellLayout.js';
-  import { getTrayDimensionsForTray, getSharedTrayHeight, arrangeTrays } from '#lib/models/box.js';
+  import {
+    getTrayDimensionsForTray,
+    getSharedTrayHeight,
+    getRequiredTrayHeightForBox,
+    arrangeTrays
+  } from '#lib/models/box.js';
   import { calculateSectionHeight } from '#lib/models/section.js';
   import {
     getProject,
@@ -207,12 +212,8 @@
         counterShapes,
         standees: getProject().standees ?? []
       });
-      // Only lid thickness (flat top) sticks above box, not full lid height
-      const lidThickness = selectedBox.lidParams?.thickness ?? 2;
-      const floorThickness = selectedBox.floorThickness;
       // Required tray height to fill box interior when box is adjusted to section height
-      const requiredTrayHeight = sectionHeight - lidThickness - floorThickness;
-      return Math.max(naturalMaxHeight, requiredTrayHeight);
+      return Math.max(naturalMaxHeight, getRequiredTrayHeightForBox(selectedBox, sectionHeight));
     }
 
     return naturalMaxHeight;
